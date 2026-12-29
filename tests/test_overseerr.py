@@ -9,6 +9,7 @@ import aiohttp
 from aiohttp import ClientError
 from aiohttp.hdrs import METH_DELETE, METH_GET, METH_POST, METH_PUT
 from aiointercept import CallbackResult, aiointercept
+import orjson
 import pytest
 
 from python_overseerr import MediaType, OverseerrClient
@@ -25,6 +26,7 @@ from python_overseerr.models import (
     NotificationType,
     RequestFilterStatus,
     RequestSortStatus,
+    RequestStatus,
 )
 from tests import load_fixture
 from tests.const import HEADERS, MOCK_URL
@@ -401,6 +403,22 @@ async def test_fetching_requests(
     responses.assert_called_once_with(
         f"{MOCK_URL}/request", METH_GET, headers=HEADERS, params={}, json=None
     )
+
+
+async def test_fetching_failed_request(
+    responses: aiointercept,
+    client: OverseerrClient,
+) -> None:
+    """Test fetching a request that failed to be sent to Radarr or Sonarr."""
+    data = orjson.loads(load_fixture("overseerr/request.json"))
+    data["results"][0]["status"] = 4
+    responses.get(
+        f"{MOCK_URL}/request",
+        status=200,
+        body=orjson.dumps(data).decode(),
+    )
+    response = await client.get_requests()
+    assert response[0].status is RequestStatus.FAILED
 
 
 @pytest.mark.parametrize(
