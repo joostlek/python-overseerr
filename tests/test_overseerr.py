@@ -705,3 +705,49 @@ async def test_deleting_issue(
     responses.assert_called_once_with(
         f"{MOCK_URL}/issue/11", METH_DELETE, headers=HEADERS, params=None, json=None
     )
+
+
+@pytest.mark.parametrize("service", SERVICES)
+async def test_approving_request(
+    responses: aiointercept,
+    client: OverseerrClient,
+    snapshot: SnapshotAssertion,
+    service: str,
+) -> None:
+    """Test approving a request."""
+    responses.post(
+        f"{MOCK_URL}/request/22/approve",
+        status=200,
+        body=load_fixture(f"{service}/create_movie_request.json"),
+    )
+    assert await client.approve_request(22) == snapshot
+    responses.assert_called_once_with(
+        f"{MOCK_URL}/request/22/approve",
+        METH_POST,
+        headers=HEADERS,
+        params=None,
+        json=None,
+    )
+
+
+@pytest.mark.parametrize("service", SERVICES)
+async def test_declining_request(
+    responses: aiointercept,
+    client: OverseerrClient,
+    snapshot: SnapshotAssertion,
+    service: str,
+) -> None:
+    """Test declining a request."""
+    responses.post(
+        f"{MOCK_URL}/request/22/decline",
+        status=200,
+        body=load_fixture(f"{service}/request_declined.json"),
+    )
+    assert await client.decline_request(22) == snapshot
+    responses.assert_called_once_with(
+        f"{MOCK_URL}/request/22/decline",
+        METH_POST,
+        headers=HEADERS,
+        params=None,
+        json=None,
+    )

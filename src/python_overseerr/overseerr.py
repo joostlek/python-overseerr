@@ -182,6 +182,23 @@ class OverseerrClient:
             raise OverseerrNothingToRequestError(msg)
         return RequestWithMedia.from_dict(parsed)
 
+    async def _update_request_status(
+        self,
+        request_id: int,
+        action: Literal["approve", "decline"],
+    ) -> RequestWithMedia:
+        """Update the status of a request in Overseerr."""
+        response = await self._request(METH_POST, f"request/{request_id}/{action}")
+        return RequestWithMedia.from_json(response)
+
+    async def approve_request(self, request_id: int) -> RequestWithMedia:
+        """Approve a request in Overseerr."""
+        return await self._update_request_status(request_id, "approve")
+
+    async def decline_request(self, request_id: int) -> RequestWithMedia:
+        """Decline a request in Overseerr."""
+        return await self._update_request_status(request_id, "decline")
+
     async def get_issues(
         self,
         status: IssueFilterStatus | None = None,
